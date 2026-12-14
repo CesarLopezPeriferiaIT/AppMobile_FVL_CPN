@@ -3,15 +3,15 @@
  * "Próximamente"; the information tab holds the logout for now.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import type { ReactElement, ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { Alert, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../../core/theme';
+import { Button, Text, makeStyles, useTheme } from '../../../design-system';
 import { Notice } from '../../../shared/components/notice';
 import { useLogout } from '../../authentication';
 import { UPCOMING_MESSAGE } from './home-screen';
@@ -29,6 +29,24 @@ const confirmPendingSync = (pendingItems: number): Promise<boolean> =>
     ),
   );
 
+const useStyles = makeStyles((t) => ({
+  root: {
+    flex: 1,
+    backgroundColor: t.color.bg.canvas,
+    paddingHorizontal: t.space['6'],
+    paddingBottom: t.space['6'],
+  },
+  body: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.space['2'],
+  },
+  actions: {
+    gap: t.space['3'],
+  },
+}));
+
 const UpcomingScreen = ({
   title,
   children,
@@ -36,15 +54,17 @@ const UpcomingScreen = ({
   readonly title: string;
   readonly children?: ReactNode;
 }): ReactElement => {
+  const theme = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 24 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + theme.space['6'] }]}>
       <View style={styles.body}>
-        <Text variant="headlineSmall" style={styles.title} accessibilityRole="header">
+        <Text variant="title" tone="brand" align="center" accessibilityRole="header">
           {title}
         </Text>
-        <Text variant="bodyLarge" style={styles.upcoming}>
+        <Text variant="body" tone="secondary" align="center">
           {UPCOMING_MESSAGE}
         </Text>
       </View>
@@ -56,6 +76,7 @@ const UpcomingScreen = ({
 export const GuideScreen = (): ReactElement => <UpcomingScreen title="Guía" />;
 
 export const InformationScreen = (): ReactElement => {
+  const styles = useStyles();
   const { logout, errorMessage, isSigningOut } = useLogout(confirmPendingSync);
 
   return (
@@ -64,53 +85,14 @@ export const InformationScreen = (): ReactElement => {
       <View style={styles.actions}>
         {errorMessage ? <Notice message={errorMessage} inline /> : null}
         <Button
-          mode="outlined"
+          label="Cerrar sesión"
+          variant="secondary"
+          fullWidth
           onPress={() => void logout()}
           loading={isSigningOut}
           disabled={isSigningOut}
-          textColor={colors.authAction}
-          style={styles.button}
-          contentStyle={styles.buttonContent}
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar sesión"
-        >
-          Cerrar sesión
-        </Button>
+        />
       </View>
     </UpcomingScreen>
   );
 };
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.authBackground,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  body: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  title: {
-    color: colors.authAction,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  upcoming: {
-    color: colors.authPlaceholder,
-    textAlign: 'center',
-  },
-  actions: {
-    gap: 12,
-  },
-  button: {
-    borderRadius: 26,
-    borderColor: colors.authAction,
-  },
-  buttonContent: {
-    minHeight: 48,
-  },
-});

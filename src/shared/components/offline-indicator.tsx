@@ -3,51 +3,20 @@
  * connection; it disappears as soon as the connection comes back.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../core/theme';
+import { Icon, Text, makeStyles, useTheme } from '../../design-system';
 import { useIsOffline } from '../hooks/use-is-offline';
 
 export const OFFLINE_LABEL = 'Sin conexión a internet';
 
-export const OfflineIndicator = (): ReactElement | null => {
-  const isOffline = useIsOffline();
-  const insets = useSafeAreaInsets();
-  if (!isOffline) {
-    return null;
-  }
-  // Arriba y sin capturar toques: nunca tapa ni bloquea los botones de la parte inferior.
-  return (
-    <View style={[styles.container, { top: insets.top + 4 }]}>
-      <View
-        style={styles.badge}
-        accessible
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
-        accessibilityLabel={OFFLINE_LABEL}
-      >
-        <MaterialCommunityIcons
-          name="wifi-off"
-          size={16}
-          color={colors.onPrimary}
-          importantForAccessibility="no"
-        />
-        <Text variant="labelMedium" style={styles.text}>
-          Sin conexión
-        </Text>
-      </View>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   container: {
     position: 'absolute',
     left: 0,
@@ -55,18 +24,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     pointerEvents: 'none',
     zIndex: 10,
-    elevation: 10,
+    // Capa superpuesta: sobre todo el contenido, como el modal del DS.
+    elevation: t.elevation.modal.elevation,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.text,
+    gap: t.space['2'],
+    paddingHorizontal: t.space['3'],
+    paddingVertical: t.space['1'],
+    borderRadius: t.radius.full,
+    backgroundColor: t.component.toast.bg,
   },
   text: {
-    color: colors.onPrimary,
+    color: t.component.toast.fg,
   },
-});
+}));
+
+export const OfflineIndicator = (): ReactElement | null => {
+  const theme = useTheme();
+  const styles = useStyles();
+  const isOffline = useIsOffline();
+  const insets = useSafeAreaInsets();
+  if (!isOffline) {
+    return null;
+  }
+  // Arriba y sin capturar toques: nunca tapa ni bloquea los botones de la parte inferior.
+  return (
+    <View style={[styles.container, { top: insets.top + theme.space['1'] }]}>
+      <View
+        style={styles.badge}
+        accessible
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={OFFLINE_LABEL}
+      >
+        <Icon name="wifi-off" size="sm" color={theme.component.toast.fg} />
+        <Text variant="label" style={styles.text}>
+          Sin conexión
+        </Text>
+      </View>
+    </View>
+  );
+};

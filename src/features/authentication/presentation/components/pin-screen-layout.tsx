@@ -1,20 +1,19 @@
 /**
  * Common layout of the PIN screens (creation and unlock): background, scroll,
  * app icon and title, with the screen content below. Also the inline message
- * both screens show under the boxes.
+ * both screens show under the boxes. Styled with design system tokens.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import { Stack } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text } from 'react-native-paper';
+import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../../../core/theme';
-import { Notice } from '../../../../shared/components/notice';
+import { makeStyles, Text, useTheme } from '../../../../design-system';
 import { AppIcon, PIN_ICON_SIZE } from './auth-branding';
 
 type PinScreenLayoutProps = {
@@ -24,6 +23,22 @@ type PinScreenLayoutProps = {
   readonly children: ReactNode;
 };
 
+const useStyles = makeStyles((t) => ({
+  root: {
+    flex: 1,
+    backgroundColor: t.color.bg.canvas,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: t.space['6'],
+    gap: t.space['6'],
+  },
+  message: {
+    alignSelf: 'stretch',
+  },
+}));
+
 export const PinScreenLayout = ({
   title,
   topSpacing,
@@ -31,6 +46,8 @@ export const PinScreenLayout = ({
   children,
 }: PinScreenLayoutProps): ReactElement => {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const styles = useStyles();
 
   return (
     <View style={styles.root}>
@@ -39,12 +56,15 @@ export const PinScreenLayout = ({
         contentContainerStyle={[
           styles.scrollContent,
           contentStyle,
-          { paddingTop: insets.top + topSpacing, paddingBottom: insets.bottom + 24 },
+          {
+            paddingTop: insets.top + topSpacing,
+            paddingBottom: insets.bottom + theme.space['6'],
+          },
         ]}
         bounces={false}
       >
         <AppIcon size={PIN_ICON_SIZE} />
-        <Text style={styles.title} accessibilityRole="header">
+        <Text variant="titleMd" align="center" accessibilityRole="header">
           {title}
         </Text>
         {children}
@@ -53,30 +73,19 @@ export const PinScreenLayout = ({
   );
 };
 
-export const PinMessage = ({ message }: { readonly message: string }): ReactElement => (
-  <View style={styles.message}>
-    <Notice message={message} inline />
-  </View>
-);
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.authBackground,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    gap: 24,
-  },
-  title: {
-    color: colors.authText,
-    fontSize: 24,
-    lineHeight: 30,
-    textAlign: 'center',
-  },
-  message: {
-    alignSelf: 'stretch',
-  },
-});
+export const PinMessage = ({ message }: { readonly message: string }): ReactElement => {
+  const styles = useStyles();
+  return (
+    <View style={styles.message}>
+      <Text
+        variant="body"
+        tone="critical"
+        align="center"
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+      >
+        {message}
+      </Text>
+    </View>
+  );
+};

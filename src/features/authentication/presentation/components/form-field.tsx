@@ -1,61 +1,38 @@
 /**
- * Labeled text field of the authentication forms, with its inline error.
+ * Labeled text field of the authentication forms, with its inline error. Built
+ * on the design system TextField; `editable={false}` shows it disabled.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
-import type { ComponentProps, ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Text, TextInput } from 'react-native-paper';
+import type { ReactElement } from 'react';
 
-import { colors } from '../../../../core/theme';
-import { Notice } from '../../../../shared/components/notice';
+import { TextField, type TextFieldProps } from '../../../../design-system';
 
-export type FormFieldProps = Omit<ComponentProps<typeof TextInput>, 'mode' | 'error'> & {
+export type FormFieldProps = Omit<TextFieldProps, 'label' | 'error'> & {
   readonly label: string;
   readonly error: string | null;
+  // Compatibilidad con el TextInput anterior: false equivale a disabled.
+  readonly editable?: boolean;
 };
 
-export const FormField = ({ label, error, ...input }: FormFieldProps): ReactElement => (
-  <View style={styles.field}>
-    <Text variant="labelMedium" style={styles.label}>
-      {label}
-    </Text>
-    <TextInput
-      mode="outlined"
-      placeholder={label}
-      autoCapitalize="none"
-      autoCorrect={false}
-      outlineColor={error ? colors.authError : colors.surface}
-      activeOutlineColor={error ? colors.authError : colors.authAction}
-      outlineStyle={styles.inputOutline}
-      textColor={colors.authText}
-      placeholderTextColor={colors.authPlaceholder}
-      style={styles.input}
-      accessibilityLabel={label}
-      {...input}
-    />
-    {error ? <Notice message={error} compact inline /> : null}
-  </View>
+export const FormField = ({
+  label,
+  error,
+  editable = true,
+  disabled,
+  ...input
+}: FormFieldProps): ReactElement => (
+  <TextField
+    label={label}
+    error={error}
+    disabled={disabled ?? !editable}
+    placeholder={label}
+    autoCapitalize="none"
+    autoCorrect={false}
+    accessibilityLabel={label}
+    {...input}
+  />
 );
-
-const styles = StyleSheet.create({
-  field: {
-    gap: 6,
-  },
-  label: {
-    color: colors.authText,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  input: {
-    height: 45,
-    fontSize: 14,
-    backgroundColor: colors.surface,
-  },
-  inputOutline: {
-    borderRadius: 24,
-  },
-});

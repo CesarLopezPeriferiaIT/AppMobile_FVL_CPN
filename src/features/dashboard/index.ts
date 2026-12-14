@@ -8,3 +8,5 @@
 export { DashboardTabs } from './presentation/dashboard-tabs';
 export { HomeScreen } from './presentation/home-screen';
 export { GuideScreen, InformationScreen } from './presentation/upcoming-screens';
+export { MAIN_MENU_ITEMS } from './presentation/main-menu-items';
+export { PersistentMainMenu, shouldShowPersistentMenu } from './presentation/persistent-main-menu';

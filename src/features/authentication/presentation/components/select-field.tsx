@@ -1,18 +1,23 @@
 /**
  * Labeled selector of the registration form, with its inline error; the options open in a
- * sheet.
+ * sheet. Styled as a design system field (label, control, error) with tokens.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState, type ReactElement } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { colors } from '../../../../core/theme';
-import { Notice } from '../../../../shared/components/notice';
+import {
+  ErrorText,
+  Icon,
+  makeStyles,
+  Text,
+  useFieldEvents,
+  useTheme,
+} from '../../../../design-system';
 import { SelectOptionsSheet, type SelectOption } from './select-options-sheet';
 
 export type SelectFieldProps<T extends string | number> = {
@@ -25,6 +30,34 @@ export type SelectFieldProps<T extends string | number> = {
   readonly error?: string | null;
 };
 
+const useStyles = makeStyles((t) => ({
+  field: {
+    gap: t.component.field.gap,
+  },
+  input: {
+    minHeight: Math.max(t.component.field.minHeight, t.touchMin),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.component.field.gap,
+    paddingHorizontal: t.component.field.paddingX,
+    borderRadius: t.component.field.radius,
+    borderWidth: t.borderWidth.hairline,
+    borderColor: t.component.field.border.default,
+    backgroundColor: t.component.field.bg.default,
+  },
+  inputError: {
+    borderColor: t.component.field.border.invalid,
+  },
+  inputDisabled: {
+    borderColor: t.component.field.border.disabled,
+    backgroundColor: t.component.field.bg.disabled,
+  },
+  value: {
+    flex: 1,
+  },
+}));
+
 export const SelectField = <T extends string | number>({
   label,
   value,
@@ -34,17 +67,22 @@ export const SelectField = <T extends string | number>({
   loading = false,
   error = null,
 }: SelectFieldProps<T>): ReactElement => {
+  const theme = useTheme();
+  const styles = useStyles();
   const [isOpen, setOpen] = useState(false);
+  const events = useFieldEvents();
   const selected = options.find((option) => option.value === value)?.label ?? null;
   const isDisabled = disabled || loading || options.length === 0;
 
   return (
     <View style={styles.field}>
-      <Text variant="labelMedium" style={styles.label}>
-        {label}
-      </Text>
+      <Text variant="label">{label}</Text>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setOpen(true);
+          events.focus({ label });
+          events.error(label, error);
+        }}
         disabled={isDisabled}
         style={[styles.input, error ? styles.inputError : null, isDisabled && styles.inputDisabled]}
         accessibilityRole="button"
@@ -53,71 +91,34 @@ export const SelectField = <T extends string | number>({
         accessibilityState={{ disabled: isDisabled, busy: loading }}
       >
         <Text
-          variant="bodyMedium"
-          style={selected ? styles.value : styles.placeholder}
+          variant="body"
+          tone={selected ? 'primary' : 'secondary'}
+          style={styles.value}
           numberOfLines={1}
         >
           {selected ?? label}
         </Text>
         {loading ? (
-          <ActivityIndicator size="small" color={colors.authAction} />
+          <ActivityIndicator size="small" color={theme.color.bg.brand} />
         ) : (
-          <MaterialCommunityIcons
-            name="chevron-down"
-            size={22}
-            color={colors.authPlaceholder}
-            importantForAccessibility="no"
-          />
+          <Icon name="chevronDown" size="md" tone="secondary" />
         )}
       </Pressable>
-      {error ? <Notice message={error} compact inline /> : null}
+      {error ? <ErrorText message={error} /> : null}
       <SelectOptionsSheet
         visible={isOpen}
         title={label}
         value={value}
         options={options}
-        onSelect={onSelect}
+        onSelect={(next) => {
+          onSelect(next);
+          const option = options.find((item) => item.value === next);
+          if (option) {
+            events.select(label, option.label);
+          }
+        }}
         onClose={() => setOpen(false)}
       />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  field: {
-    gap: 6,
-  },
-  label: {
-    color: colors.authText,
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0,
-  },
-  input: {
-    height: 45,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 16,
-    borderRadius: 24,
-    backgroundColor: colors.surface,
-  },
-  inputError: {
-    borderWidth: 1,
-    borderColor: colors.authError,
-  },
-  inputDisabled: {
-    opacity: 0.6,
-  },
-  value: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.authText,
-  },
-  placeholder: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.authPlaceholder,
-  },
-});

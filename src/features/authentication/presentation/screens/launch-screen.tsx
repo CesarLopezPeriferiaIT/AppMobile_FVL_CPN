@@ -6,16 +6,18 @@
  * screen existed.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import { Redirect } from 'expo-router';
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Text } from 'react-native-paper';
+import { View } from 'react-native';
+import { ActivityIndicator } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { brand, colors } from '../../../../core/theme';
+import { brand } from '../../../../core/theme';
+import { makeStyles, Text, useTheme } from '../../../../design-system';
 import { useAuthStore } from '../auth-store';
 import {
   AppIcon,
@@ -28,23 +30,25 @@ import { hideNativeSplash } from '../native-splash';
 import { ROUTE_BY_STATUS } from '../routes';
 import { useLaunchScreen } from '../hooks/use-minimum-delay';
 
-const loadingStyles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-});
-
 export const LaunchScreen = (): ReactElement => {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const styles = useStyles();
 
   return (
     <View
-      style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom + 24 }]}
+      style={[
+        styles.root,
+        { paddingTop: insets.top, paddingBottom: insets.bottom + theme.space['6'] },
+      ]}
       onLayout={hideNativeSplash}
       accessibilityLabel={`${brand.title}, cargando`}
     >
       <PartnerLogos />
       <ProgramLogo />
       <VersionLabel />
-      <Text style={styles.title} accessibilityRole="header">
+      {/* Título 36/44 bold del Figma ajustado a la variante display (31/1.2). */}
+      <Text variant="display" tone="brand" align="center" accessibilityRole="header">
         {brand.title}
       </Text>
       <AppIcon size={PIN_ICON_SIZE} />
@@ -56,6 +60,7 @@ export const LaunchGate = (): ReactElement => {
   const status = useAuthStore((state) => state.status);
   const route = ROUTE_BY_STATUS[status];
   const isLaunching = useLaunchScreen(route !== null, brand.splashMinDurationMs);
+  const styles = useStyles();
 
   if (isLaunching) {
     return <LaunchScreen />;
@@ -64,26 +69,24 @@ export const LaunchGate = (): ReactElement => {
   return route ? (
     <Redirect href={route} />
   ) : (
-    <View style={loadingStyles.container}>
+    <View style={styles.loading}>
+      {/* El DS no tiene indicador de carga propio; se conserva el de Paper, que toma el color del tema de Paper derivado del DS. */}
       <ActivityIndicator accessibilityLabel="Cargando sesión" />
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((t) => ({
   root: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'space-evenly',
-    paddingHorizontal: 24,
-    backgroundColor: colors.authBackground,
+    paddingHorizontal: t.space['6'],
+    backgroundColor: t.color.bg.canvas,
   },
-  // PENDIENTE: tamaño estimado del título de la pantalla inicial del Figma.
-  title: {
-    color: colors.authAction,
-    fontSize: 36,
-    lineHeight: 44,
-    fontWeight: '700',
-    textAlign: 'center',
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-});
+}));

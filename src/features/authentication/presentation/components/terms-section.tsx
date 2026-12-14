@@ -1,9 +1,11 @@
 /**
  * Consent checkbox with its link and centered dialog (Salir / Continuar), used for the terms
- * and the personal data authorization.
+ * and the personal data authorization. Built with the design system Checkbox, TextButton,
+ * Button and Text; the dialog is styled with the DS modal tokens.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import { useState, type ReactElement } from 'react';
@@ -11,17 +13,21 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Button, Checkbox, Text } from 'react-native-paper';
 
-import { colors } from '../../../../core/theme';
-import { Notice } from '../../../../shared/components/notice';
+import {
+  Button,
+  Checkbox,
+  ErrorText,
+  makeStyles,
+  Text,
+  TextButton,
+} from '../../../../design-system';
 import { scrollThumbOf, type ScrollMetrics } from '../scroll-thumb';
 import { TERMS_CONTENT, type ConsentContent } from '../terms-content';
 import { AUTH_TEXTS } from '../auth-texts';
@@ -37,6 +43,54 @@ export type TermsSectionProps = {
   readonly error?: string | null;
 };
 
+const useStyles = makeStyles((t) => ({
+  section: {
+    gap: t.space['1'],
+  },
+  backdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: t.space['6'],
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: t.color.bg.overlay,
+  },
+  dialog: {
+    borderRadius: t.component.modal.radius,
+    paddingTop: t.space['6'],
+    paddingBottom: t.space['5'],
+    paddingHorizontal: t.space['5'],
+    gap: t.space['4'],
+    backgroundColor: t.color.bg.surface,
+    ...t.elevation.modal,
+  },
+  body: {
+    flex: 1,
+  },
+  textContent: {
+    paddingRight: t.space['3'],
+  },
+  thumb: {
+    position: 'absolute',
+    right: 0,
+    width: t.size.progressBar,
+    borderRadius: t.radius.full,
+    backgroundColor: t.color.bg.brand,
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: t.space['3'],
+  },
+  action: {
+    flex: 1,
+  },
+}));
+
 export const TermsSection = ({
   accepted,
   onToggle,
@@ -45,6 +99,7 @@ export const TermsSection = ({
   content = TERMS_CONTENT,
   error = null,
 }: TermsSectionProps): ReactElement => {
+  const styles = useStyles();
   const [isOpen, setOpen] = useState(false);
   const [metrics, setMetrics] = useState<ScrollMetrics>({ visible: 0, content: 0, offset: 0 });
   const { height: windowHeight } = useWindowDimensions();
@@ -58,30 +113,19 @@ export const TermsSection = ({
 
   return (
     <View style={styles.section}>
-      <Checkbox.Item
+      <Checkbox
         label={content.checkboxLabel}
-        status={accepted ? 'checked' : 'unchecked'}
-        onPress={onToggle}
+        checked={accepted}
+        onChange={() => onToggle()}
         disabled={disabled}
-        position="leading"
-        mode="android"
-        color={colors.authAction}
-        labelStyle={styles.checkboxLabel}
-        style={styles.checkbox}
-        accessibilityLabel={content.checkboxLabel}
       />
-      {error ? <Notice message={error} compact inline /> : null}
-      <Button
-        mode="text"
+      {error ? <ErrorText message={error} /> : null}
+      <TextButton
+        label={content.linkLabel}
         onPress={() => setOpen(true)}
-        textColor={colors.authAction}
-        style={styles.link}
-        compact
         accessibilityRole="button"
         accessibilityLabel={content.linkLabel}
-      >
-        {content.linkLabel}
-      </Button>
+      />
       <Modal
         visible={isOpen}
         transparent
@@ -100,7 +144,7 @@ export const TermsSection = ({
             style={[styles.dialog, { height: windowHeight * DIALOG_HEIGHT_RATIO }]}
             accessibilityViewIsModal
           >
-            <Text variant="titleMedium" style={styles.title} accessibilityRole="header">
+            <Text variant="titleSm" align="center" accessibilityRole="header">
               {content.title}
             </Text>
             <View
@@ -124,9 +168,7 @@ export const TermsSection = ({
                   setMetrics((current) => ({ ...current, offset }));
                 }}
               >
-                <Text variant="bodyMedium" style={styles.text}>
-                  {content.text}
-                </Text>
+                <Text variant="body">{content.text}</Text>
               </ScrollView>
               {thumb ? (
                 <View
@@ -138,30 +180,21 @@ export const TermsSection = ({
             </View>
             <View style={styles.actions}>
               <Button
-                mode="outlined"
+                label={AUTH_TEXTS.exitDialog}
+                variant="secondary"
                 onPress={close}
-                textColor={colors.authAction}
-                style={[styles.action, styles.exitAction]}
-                contentStyle={styles.actionContent}
-                labelStyle={styles.actionLabel}
+                style={styles.action}
                 accessibilityRole="button"
                 accessibilityLabel={AUTH_TEXTS.exitDialog}
-              >
-                {AUTH_TEXTS.exitDialog}
-              </Button>
+              />
               <Button
-                mode="contained"
+                label={AUTH_TEXTS.continueDialog}
+                variant="primary"
                 onPress={accept}
-                buttonColor={colors.authAction}
-                textColor={colors.authOnAction}
                 style={styles.action}
-                contentStyle={styles.actionContent}
-                labelStyle={styles.actionLabel}
                 accessibilityRole="button"
                 accessibilityLabel={AUTH_TEXTS.continueDialog}
-              >
-                {AUTH_TEXTS.continueDialog}
-              </Button>
+              />
             </View>
           </View>
         </View>
@@ -169,82 +202,3 @@ export const TermsSection = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  section: {
-    gap: 4,
-  },
-  checkbox: {
-    paddingHorizontal: 0,
-  },
-  checkboxLabel: {
-    fontSize: 14,
-    color: colors.authText,
-    textAlign: 'left',
-  },
-  link: {
-    alignSelf: 'flex-start',
-  },
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  overlay: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: colors.shadow,
-    opacity: 0.5,
-  },
-  dialog: {
-    borderRadius: 16,
-    paddingTop: 24,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-    gap: 16,
-    backgroundColor: colors.surface,
-  },
-  title: {
-    color: colors.authText,
-    textAlign: 'center',
-  },
-  body: {
-    flex: 1,
-  },
-  textContent: {
-    paddingRight: 12,
-  },
-  text: {
-    color: colors.authText,
-  },
-  thumb: {
-    position: 'absolute',
-    right: 0,
-    width: 3,
-    borderRadius: 2,
-    backgroundColor: colors.authAction,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  action: {
-    flex: 1,
-    borderRadius: 26,
-  },
-  exitAction: {
-    borderColor: colors.authAction,
-    backgroundColor: colors.surface,
-  },
-  actionContent: {
-    minHeight: 44,
-  },
-  actionLabel: {
-    fontSize: 15,
-    fontWeight: '500',
-    letterSpacing: 0,
-  },
-});

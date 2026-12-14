@@ -3,12 +3,13 @@
  * how many could not be sent. Shows nothing when everything is synced.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Stack } from '../../../design-system';
 import { Notice } from '../../../shared/components/notice';
 import {
   failedChangesMessage,
@@ -24,20 +25,15 @@ export const OutboxStatusPanel = (): ReactElement | null => {
     return null;
   }
   return (
-    <View style={styles.panel}>
+    <Stack gap="2">
       {waiting > 0 ? (
         <Notice
           compact
+          tone="info"
           message={isSyncing ? syncingChangesMessage(waiting) : pendingChangesMessage(waiting)}
         />
       ) : null}
-      {failed > 0 ? <Notice compact message={failedChangesMessage(failed)} /> : null}
-    </View>
+      {failed > 0 ? <Notice compact tone="warning" message={failedChangesMessage(failed)} /> : null}
+    </Stack>
   );
 };
-
-const styles = StyleSheet.create({
-  panel: {
-    gap: 8,
-  },
-});

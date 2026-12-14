@@ -1,10 +1,17 @@
 /**
- * Spacing shared by the authentication form screens.
+ * Spacing shared by the authentication form screens, derived from the design-system
+ * spacing scale.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
-export const FORM_TOP_SPACING = 60;
+import { tokens } from '../../../design-system';
 
-export const FORM_BOTTOM_SPACING = 24;
+const { space } = tokens.primitive;
+
+// [NO DEFINIDO EN DS] 60 no es un paso de la escala: se compone como 40 + 20 para conservar el layout.
+export const FORM_TOP_SPACING = space['10'] + space['5'];
+
+export const FORM_BOTTOM_SPACING = space['6'];

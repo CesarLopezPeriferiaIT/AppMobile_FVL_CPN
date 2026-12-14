@@ -1,21 +1,18 @@
 /**
  * Sheet with the options of a registration selector: lists them, marks the selected one and
- * closes on choose or on "Cerrar".
+ * closes on choose or on "Cerrar". Styled with design system tokens and Button.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ReactElement } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '../../../../core/theme';
+import { Button, Icon, makeStyles, Text, useTheme } from '../../../../design-system';
 import { AUTH_TEXTS } from '../auth-texts';
-
-const SHEET_BOTTOM_SPACING = 24;
 
 export type SelectOption<T extends string | number> = {
   readonly value: T;
@@ -31,6 +28,30 @@ export type SelectOptionsSheetProps<T extends string | number> = {
   readonly onClose: () => void;
 };
 
+const useStyles = makeStyles((t) => ({
+  modal: {
+    flex: 1,
+    paddingTop: t.space['8'],
+    paddingHorizontal: t.space['4'],
+    gap: t.space['4'],
+    backgroundColor: t.color.bg.canvas,
+  },
+  list: {
+    flex: 1,
+  },
+  option: {
+    minHeight: t.touchMin,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: t.space['2'],
+    paddingVertical: t.space['3'],
+  },
+  optionLabel: {
+    flex: 1,
+  },
+}));
+
 export const SelectOptionsSheet = <T extends string | number>({
   visible,
   title,
@@ -40,6 +61,8 @@ export const SelectOptionsSheet = <T extends string | number>({
   onClose,
 }: SelectOptionsSheetProps<T>): ReactElement => {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
+  const styles = useStyles();
 
   return (
     <Modal
@@ -48,8 +71,8 @@ export const SelectOptionsSheet = <T extends string | number>({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={[styles.modal, { paddingBottom: insets.bottom + SHEET_BOTTOM_SPACING }]}>
-        <Text variant="titleLarge" style={styles.title} accessibilityRole="header">
+      <View style={[styles.modal, { paddingBottom: insets.bottom + theme.space['6'] }]}>
+        <Text variant="titleMd" align="center" accessibilityRole="header">
           {title}
         </Text>
         <FlatList
@@ -69,69 +92,23 @@ export const SelectOptionsSheet = <T extends string | number>({
                 accessibilityLabel={item.label}
                 accessibilityState={{ selected: isSelected }}
               >
-                <Text variant="bodyLarge" style={styles.optionLabel}>
+                <Text variant="body" style={styles.optionLabel}>
                   {item.label}
                 </Text>
-                {isSelected ? (
-                  <MaterialCommunityIcons
-                    name="check"
-                    size={22}
-                    color={colors.authAction}
-                    importantForAccessibility="no"
-                  />
-                ) : null}
+                {isSelected ? <Icon name="check" size="md" tone="brand" /> : null}
               </Pressable>
             );
           }}
         />
         <Button
-          mode="contained"
+          label={AUTH_TEXTS.close}
+          variant="primary"
+          fullWidth
           onPress={onClose}
-          buttonColor={colors.authAction}
-          textColor={colors.authOnAction}
-          style={styles.closeButton}
-          contentStyle={styles.closeButtonContent}
           accessibilityRole="button"
           accessibilityLabel={AUTH_TEXTS.closeNamed(title)}
-        >
-          {AUTH_TEXTS.close}
-        </Button>
+        />
       </View>
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  modal: {
-    flex: 1,
-    paddingTop: 32,
-    paddingHorizontal: 16,
-    gap: 16,
-    backgroundColor: colors.authBackground,
-  },
-  title: {
-    color: colors.authText,
-    textAlign: 'center',
-  },
-  list: {
-    flex: 1,
-  },
-  option: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingVertical: 12,
-  },
-  optionLabel: {
-    flex: 1,
-    color: colors.authText,
-  },
-  closeButton: {
-    borderRadius: 26,
-  },
-  closeButtonContent: {
-    minHeight: 48,
-  },
-});

@@ -6,6 +6,7 @@
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -64,15 +65,20 @@ describe('HomeScreen', () => {
     expect(screen.getByLabelText('Nuevo paciente')).toBeTruthy();
   });
 
-  it.each(['Botón de emergencia', 'Nuevo paciente'])(
-    'shows a brief "Próximamente" notice when pressing %s',
-    async (label) => {
+  it.each([
+    ['Botón de emergencia', '/emergency'],
+    ['Nuevo paciente', '/patients/register'],
+    ['Buscar gestante', '/patients/search'],
+  ])('navigates to %s destination when pressing the button', async (label, expectedPath) => {
+    const pushSpy = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    try {
       await renderScreen(<HomeScreen />);
-      expect(screen.queryByText('Próximamente')).toBeNull();
       await fireEvent.press(screen.getByLabelText(label));
-      expect(screen.getByText('Próximamente')).toBeTruthy();
-    },
-  );
+      expect(pushSpy).toHaveBeenCalledWith(expectedPath);
+    } finally {
+      pushSpy.mockRestore();
+    }
+  });
 
   it('keeps nothing of the previous dashboard', async () => {
     await renderScreen(<HomeScreen />);

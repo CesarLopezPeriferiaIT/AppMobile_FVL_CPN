@@ -27,7 +27,7 @@ import { expoSqliteDriver } from './expo-sqlite-driver';
 import { createLocalDatabase } from './local-database';
 import type { Migration } from './migrations';
 import { OFFLINE_MIGRATIONS } from './offline-migrations';
-import type { SqlDriver } from './sql-database';
+import type { SqlDatabase, SqlDriver } from './sql-database';
 import { createSqliteOutboxStore } from './sqlite-outbox-store';
 
 export type OutboxSyncContext = {
@@ -36,6 +36,7 @@ export type OutboxSyncContext = {
 };
 
 export type OfflineServices = {
+  readonly getDatabase: () => Promise<SqlDatabase>;
   readonly enqueue: (input: EnqueueOutboxInput) => Promise<OutboxEntry>;
   readonly countPending: () => Promise<number>;
   // Cierra la conexión, borra la base y su llave. La próxima operación crea una base vacía.
@@ -101,6 +102,7 @@ export const createOfflineServices = (deps: OfflineServicesDeps): OfflineService
   };
 
   return {
+    getDatabase: database.get,
     enqueue,
     countPending: store.count,
     clearAll: async () => {

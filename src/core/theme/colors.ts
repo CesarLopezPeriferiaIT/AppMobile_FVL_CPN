@@ -1,45 +1,54 @@
 /**
- * Provisional color palette estimated from the HemoCare/GESTApp reference.
- * Replace these values when the FVL brand manual arrives. The header
- * gradient is built from the same palette.
+ * @deprecated Compatibility layer for the legacy color keys. Use `useTheme().color`
+ * from `src/design-system`. Every value is an alias of a semantic token.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 2.0.0
  */
 
+import { lightTheme } from '../../design-system/theme/theme';
+
+const { color } = lightTheme;
+
 export const colors = {
-  primary: '#F25068',
-  primaryDark: '#C8102E',
-  accent: '#FBD9DE',
-  background: '#F5F5F5',
-  surface: '#FFFFFF',
-  text: '#1C1B1F',
-  textSecondary: '#6B6B6B',
-  onPrimary: '#FFFFFF',
-  shadow: '#000000',
-  // PENDIENTE: los de abajo se muestrearon de las capturas del Figma de Control Prenatal (login y PIN);
-  // son marcadores hasta tener el hex exacto del Figma.
-  authBackground: '#F8F9FA',
-  authAction: '#023739',
-  authOnAction: '#FFFFFF',
-  authText: '#212529',
-  authPlaceholder: '#6C757D',
-  authOutline: '#E9ECEF',
-  authVersion: '#077276',
-  // El Figma usa #E53935 en el login y #FD0B16 en el PIN; se unifica en uno hasta confirmarlo.
-  authError: '#E53935',
-  // PENDIENTE: rojo del error del PIN y raya de las casillas vacías, muestreados del Figma.
-  authPinError: '#FD0B16',
-  authPinPlaceholder: '#B5BABE',
-  // PENDIENTE: muestreados del menú principal del Figma (degradado del botón de emergencia y su aro).
-  // La barra de pestañas usa authVersion (activa) y authText (inactiva), que coinciden con la captura.
-  emergency: '#E80A14',
-  emergencyDark: '#710207',
-  emergencyRing: '#D8DCE0',
-  emergencyRingDark: '#ADB5BD',
+  primary: color.bg.brand,
+  primaryDark: color.bg.brandHover,
+  accent: color.bg.accent,
+  background: color.bg.subtle,
+  surface: color.bg.surface,
+  text: color.text.primary,
+  textSecondary: color.text.secondary,
+  onPrimary: color.text.onBrand,
+  shadow: color.shadow,
+  border: color.border.subtle,
+  inputBorder: color.border.default,
+  critical: color.status.critical.fg,
+  criticalBg: color.status.critical.bg,
+  warning: color.status.warning.fg,
+  warningBg: color.status.warning.bg,
+  success: color.status.success.fg,
+  successBg: color.status.success.bg,
+  info: color.status.info.fg,
+  infoBg: color.status.info.bg,
+  authBackground: color.bg.canvas,
+  authAction: color.bg.brand,
+  authOnAction: color.text.onBrand,
+  authText: color.text.primary,
+  authPlaceholder: color.text.secondary,
+  authOutline: color.border.subtle,
+  authVersion: color.bg.brandHover,
+  authError: color.status.critical.fg,
+  authPinError: color.status.critical.fg,
+  authPinPlaceholder: color.border.default,
+  emergency: color.status.critical.fg,
+  emergencyDark: color.bg.criticalStrong,
+  emergencyRing: color.border.subtle,
+  emergencyRingDark: color.border.default,
 } as const;
 
+// [NO DEFINIDO EN DS] El DS no tiene degradados; la cabecera usa petróleo → petróleo hover.
 export const headerGradient = {
-  colors: [colors.primary, colors.primaryDark],
+  colors: [color.bg.brand, color.bg.brandHover],
   locations: [0, 0.55],
 } as const;

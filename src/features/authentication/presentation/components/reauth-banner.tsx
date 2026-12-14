@@ -1,21 +1,32 @@
 /**
  * Discreet notice shown while the server session must be renewed. Local use
- * goes on; the action opens the login in reauthentication mode.
+ * goes on; the action opens the login in reauthentication mode. Built with the
+ * design system Notice and TextButton.
  *
  * @author Juan David Romero
- * @version 1.0.0
+ * @author Arquitectura Software FVL
+ * @version 1.1.0
  */
 
 import type { ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button } from 'react-native-paper';
+import { View } from 'react-native';
 
-import { Notice } from '../../../../shared/components/notice';
+import { makeStyles, Notice, TextButton } from '../../../../design-system';
 import { REAUTH_BANNER_MESSAGE } from '../auth-messages';
 import { useAuthStore } from '../auth-store';
 import { AUTH_TEXTS } from '../auth-texts';
 
+const useStyles = makeStyles((t) => ({
+  banner: {
+    gap: t.space['1'],
+  },
+  action: {
+    alignSelf: 'flex-end',
+  },
+}));
+
 export const ReauthBanner = (): ReactElement | null => {
+  const styles = useStyles();
   const syncStatus = useAuthStore((state) => state.syncStatus);
   const openLogin = useAuthStore((state) => state.openLogin);
 
@@ -24,28 +35,14 @@ export const ReauthBanner = (): ReactElement | null => {
   }
   return (
     <View style={styles.banner}>
-      <Notice message={REAUTH_BANNER_MESSAGE} compact />
-      <Button
-        mode="text"
-        compact
+      <Notice tone="info" message={REAUTH_BANNER_MESSAGE} />
+      <TextButton
+        label={AUTH_TEXTS.signInShort}
         style={styles.action}
         onPress={() => openLogin()}
         accessibilityRole="button"
         accessibilityLabel={AUTH_TEXTS.signInToSync}
-      >
-        {AUTH_TEXTS.signInShort}
-      </Button>
+      />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  banner: {
-    gap: 4,
-  },
-  action: {
-    alignSelf: 'flex-end',
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-});
