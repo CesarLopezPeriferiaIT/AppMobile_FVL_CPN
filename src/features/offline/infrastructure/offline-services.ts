@@ -8,7 +8,7 @@
  * @version 1.0.0
  */
 
-import { randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 
 import { secureStorage } from '../../../core/storage/secure-storage';
 import { serverWinsResolver, type ConflictResolver } from '../application/conflict-resolver';
@@ -19,6 +19,7 @@ import {
   type OutboxStatusListener,
 } from '../application/outbox-status-channel';
 import type { OutboxTransport } from '../application/outbox-transport';
+import { processCpnOutbox } from '../application/process-cpn-outbox';
 import { processOutbox, type OutboxCycleResult } from '../application/process-outbox';
 import { EMPTY_OUTBOX_STATUS, type OutboxEntry, type OutboxStatus } from '../domain/outbox-entry';
 import { createDatabaseKeyStore, type DatabaseKeyStore } from './database-key-store';
@@ -29,6 +30,8 @@ import type { Migration } from './migrations';
 import { OFFLINE_MIGRATIONS } from './offline-migrations';
 import type { SqlDatabase, SqlDriver } from './sql-database';
 import { createSqliteOutboxStore } from './sqlite-outbox-store';
+import { createSqliteSyncLedger } from './sqlite-sync-ledger';
+import { createSyncInstallationId } from './sync-installation-id';
 
 export type OutboxSyncContext = {
   readonly transport: OutboxTransport;
@@ -57,6 +60,14 @@ export type OfflineServicesDeps = {
   readonly newId: () => string;
   readonly resolver?: ConflictResolver;
   readonly migrations?: readonly Migration[];
+  /**
+   * Contrato por lotes de Back_FVL_CPN (POST /sync/push-batch). Sin él, la cola se envía
+   * entrada por entrada con los handlers (motor genérico).
+   */
+  readonly cpnBatch?: {
+    readonly sha256: (text: string) => Promise<string>;
+    readonly installationId: () => Promise<string>;
+  };
 };
 
 export const createOfflineServices = (deps: OfflineServicesDeps): OfflineServices => {
@@ -80,6 +91,19 @@ export const createOfflineServices = (deps: OfflineServicesDeps): OfflineService
   const runCycle = async (context: OutboxSyncContext): Promise<OutboxCycleResult> => {
     channel.publish({ ...channel.current(), isSyncing: true });
     try {
+      if (deps.cpnBatch) {
+        return await processCpnOutbox({
+          ...context,
+          store,
+          ledger: createSqliteSyncLedger(database.get),
+          resolver,
+          sha256: deps.cpnBatch.sha256,
+          installationId: deps.cpnBatch.installationId,
+          newId,
+          now,
+          random,
+        })();
+      }
       return await processOutbox({
         ...context,
         store,
@@ -135,5 +159,9 @@ export const getOfflineServices = memoize(() =>
     now: Date.now,
     random: Math.random,
     newId: randomUUID,
+    cpnBatch: {
+      sha256: (text) => digestStringAsync(CryptoDigestAlgorithm.SHA256, text),
+      installationId: createSyncInstallationId(secureStorage, randomUUID),
+    },
   }),
 );

@@ -219,6 +219,19 @@ export const createSqliteVisitRepository = (db: SqlDatabase): VisitRepositoryPor
             eventClass: input.eventClass,
             occurredAtIso: input.occurredAtIso,
             stepData: input.stepData,
+            // Valores calculados por el motor (EG, FPP, IMC, riesgo) y versiones con que se calcularon.
+            derivadas: input.resultado.variablesDerivadas ?? null,
+            parametroVersionId: input.parametroVersionId,
+            contenidoVersionId: input.contenidoVersionId,
+            // El servidor crea estas filas con los mismos ids para poder gestionarlas después.
+            alertas: input.resultado.alertas.flatMap((alerta, i) => {
+              const id = input.alertIds[i];
+              return id ? [{ id, codigo: alerta.codigo, gravedad: alerta.severidad }] : [];
+            }),
+            notificaciones: input.resultado.notificaciones.flatMap((notif, i) => {
+              const id = input.sivigilaIds[i];
+              return id ? [{ id, condicion: notif.evento, nota: notif.sistema }] : [];
+            }),
           }),
           `event:${input.eventId}`,
           nowMs,

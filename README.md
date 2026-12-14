@@ -32,6 +32,24 @@ EXPO_PUBLIC_API_HOST=http://localhost:3000
 
 `EXPO_PUBLIC_HTTP_LOG` es **temporal y opcional**, solo para depurar contra el backend local: con `true` y `EXPO_PUBLIC_APP_ENV=dev` imprime en la consola de Metro una línea por petición HTTP (método, ruta, estado, duración y `error.codigo`), nunca cuerpos, cabeceras, tokens ni correos. Se retira antes de compilar para qas o prd.
 
+## Sincronización con Back_FVL_CPN
+
+La información clínica se guarda primero en la base local y en la cola `outbox`. Con `EXPO_PUBLIC_CPN_API_HOST` configurado, la cola sube a Back_FVL_CPN en tres momentos: al iniciar sesión, al volver la red y al regresar la app a primer plano. Si esa variable está vacía, los datos se quedan en el teléfono hasta que se configure.
+
+- **Envío por lotes:** cada ciclo envía lotes de hasta 25 operaciones a `POST /sync/push-batch`, cifrados con OpenPGP, firmados con la misma API Key y el mismo token de la sesión, y con renovación de la sesión ante un 401. Cada lote lleva el identificador estable de la instalación.
+- **Una operación por cambio:** cada entrada de la cola se convierte en una operación del contrato (`src/features/offline/domain/cpn-sync-operation.ts`). Cada operación lleva el tipo de entidad del servidor, su id, el orden de sincronización (1 a 5), la huella SHA-256 del contenido y, en las actualizaciones, la versión de fila conocida.
+- **Resultado de cada operación:**
+  - `APLICADA` o `DUPLICADA_IDEMPOTENTE`: sale de la cola y la fila local pasa a `SYNCED` con la versión de fila del servidor.
+  - `CONFLICTO`: gana el servidor (política provisional, pendiente de FVL).
+  - `RECHAZADA_VALIDACION`: queda como fallida con el código del servidor.
+  - Sin red: el lote queda pendiente sin gastar intentos.
+  - Error 5xx: se reintenta con espera creciente.
+- **Estado de cada fila:** una fila sigue `PENDING` mientras otra operación de la cola la mencione, por ejemplo una visita con su cierre todavía sin enviar.
+- **Pendiente:** la descarga de cambios (`GET /sync/pull-changes`) aún no está implementada.
+
+
+**Versión de reglas en los eventos.** Cada evento clínico viaja con `parametroVersionId` y `contenidoVersionId`. Las reglas embebidas usan los mismos ids que publica el servidor (`src/features/rules-engine/domain/seed-version-ids.ts`), así el servidor puede guardar datación (P01) y riesgo (P03). Los ids locales de builds anteriores (`param-seed-v1.0.0`, `rules-seed-v1.0.0`) se traducen al enviar.
+
 ## Verificar
 
 ```bash

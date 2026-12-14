@@ -22,7 +22,7 @@ import { createInstallationKeyStore } from '../../../core/security/installation-
 import { createInstallationKeys } from '../../../core/security/installation-registration';
 import { secureStorage, type SecureStorage } from '../../../core/storage/secure-storage';
 import {
-  createHttpOutboxTransport,
+  createLiveCpnSyncTransport,
   getOfflineServices,
   type OfflineServices,
   type OutboxCycleResult,
@@ -70,6 +70,8 @@ export type AuthServices = {
   readonly subscribeSyncStatus: ReturnType<typeof createSyncStatusChannel>['subscribe'];
   // Cliente con Bearer, X-API-Key y renovación ante 401, para las features que llamen al backend.
   readonly httpClient: AxiosInstance;
+  // Igual que httpClient pero contra Back_FVL_CPN; null si EXPO_PUBLIC_CPN_API_HOST no está configurado.
+  readonly cpnHttpClient: AxiosInstance | null;
   // Renueva la sesión si hace falta y publica el resultado en el canal de sincronización.
   readonly syncSession: (current: SyncStatus) => Promise<SessionSyncOutcome>;
   // Ejecuta la tarea al volver la red o la app a primer plano (con espera mínima); devuelve cómo desuscribirse.
@@ -161,8 +163,7 @@ export const createAuthServices = (deps: AuthServicesDeps): AuthServices => {
     }
     return outcome;
   });
-  const httpClient = createAuthenticatedHttpClient({
-    baseUrl,
+  const sessionHttpDeps = {
     getApiKey: installationKey.load,
     renewApiKey: installationKeys.renew,
     adapter: deps.httpAdapter,
@@ -170,7 +171,13 @@ export const createAuthServices = (deps: AuthServicesDeps): AuthServices => {
     refreshSession: refresh,
     onSessionRejected: () => syncChannel.publish('reauth-required'),
     onSessionRefreshed: () => syncChannel.publish('sync-ok'),
-  });
+  };
+  const httpClient = createAuthenticatedHttpClient({ baseUrl, ...sessionHttpDeps });
+  // Back_FVL_CPN valida la misma API Key y el mismo JWT del backend de Login.
+  const cpnBaseUrl = deps.environment.cpnApiBaseUrl ?? null;
+  const cpnHttpClient = cpnBaseUrl
+    ? createAuthenticatedHttpClient({ baseUrl: cpnBaseUrl, ...sessionHttpDeps })
+    : null;
   const endDeps = {
     repository,
     tokenStore,
@@ -180,7 +187,8 @@ export const createAuthServices = (deps: AuthServicesDeps): AuthServices => {
     localData,
     now,
   };
-  const outboxTransport: OutboxTransport = createHttpOutboxTransport(() => httpClient);
+  // La cola clínica viaja por lotes cifrados a Back_FVL_CPN; sin host CPN se conserva en el teléfono.
+  const outboxTransport: OutboxTransport = createLiveCpnSyncTransport(() => cpnHttpClient);
   const syncOutbox = async (): Promise<OutboxCycleResult | null> =>
     (await tokenStore.load())
       ? offline().sync({
@@ -215,6 +223,7 @@ export const createAuthServices = (deps: AuthServicesDeps): AuthServices => {
     signOut: signOut(endDeps),
     subscribeSyncStatus: syncChannel.subscribe,
     httpClient,
+    cpnHttpClient,
     syncSession,
     onSyncTrigger: (task) =>
       startThrottledSync({

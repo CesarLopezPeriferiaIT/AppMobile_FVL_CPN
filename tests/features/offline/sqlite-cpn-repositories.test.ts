@@ -275,6 +275,16 @@ describe('CPN SQLite & HTTP repositories', () => {
       referralIds: ['rem-1'],
       sivigilaIds: ['siv-1'],
     });
+    const eventOutbox = (visitDb.run as jest.Mock).mock.calls.find(
+      ([sql]: [string]) => sql.includes("'mat_evento', 'create'"),
+    );
+    // El servidor necesita los ids locales para crear y luego gestionar alertas y SIVIGILA.
+    expect(JSON.parse(eventOutbox?.[1]?.[1] as string)).toMatchObject({
+      parametroVersionId: 'pv-1',
+      contenidoVersionId: 'cv-1',
+      alertas: [{ id: 'al-1', codigo: 'A1', gravedad: 'critica' }],
+      notificaciones: [{ id: 'siv-1', condicion: 'Sifilis', nota: 'SIVIGILA' }],
+    });
 
     const { db: closureDb } = createMockSqlDb({
       allQueue: [

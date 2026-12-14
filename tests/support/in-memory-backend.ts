@@ -24,6 +24,8 @@ export type Route = (request: RecordedRequest) => Reply;
 export const TEST_ENVIRONMENT: Environment = {
   appEnvironment: 'qas',
   apiBaseUrl: 'https://api.ejemplo.test/backend/qas/v1',
+  // La cola clínica sale por el cliente de Back_FVL_CPN (mismas API Key y sesión).
+  cpnApiBaseUrl: 'https://cpn.ejemplo.test/backend/qas/v1',
 };
 
 export const createInMemoryBackend = () => {

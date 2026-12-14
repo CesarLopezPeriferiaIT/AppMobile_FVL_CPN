@@ -183,6 +183,7 @@ export const tokens = (overrides: Partial<AuthTokens> = {}): AuthTokens => ({
 
 export type RecordedRequest = {
   readonly url: string | undefined;
+  readonly baseUrl?: string | undefined;
   readonly method: string | undefined;
   readonly headers: Readonly<Record<string, unknown>>;
   readonly data: unknown;
@@ -200,6 +201,7 @@ export const createRecordingAdapter = (
   const adapter: AxiosAdapter = async (config) => {
     const request: RecordedRequest = {
       url: config.url,
+      baseUrl: config.baseURL,
       method: config.method,
       headers: config.headers.toJSON(),
       data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data,

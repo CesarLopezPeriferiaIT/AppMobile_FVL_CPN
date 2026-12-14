@@ -6,6 +6,8 @@
  * @version 1.0.0
  */
 
+import { create } from 'axios';
+
 import { loadEnvironment } from '../../../src/core/config/environment';
 import {
   createCpnHttpClientOrNull,
@@ -30,7 +32,7 @@ describe('cpn-backend-services live wiring', () => {
     expect(outcome).toEqual({ kind: 'network' });
   });
 
-  it('creates an Axios client targeting /backend/{env}/v1 when EXPO_PUBLIC_CPN_API_HOST is configured', () => {
+  it('returns the authenticated CPN client of the session when EXPO_PUBLIC_CPN_API_HOST is configured', () => {
     const readEnv = () =>
       loadEnvironment({
         EXPO_PUBLIC_APP_ENV: 'dev',
@@ -38,8 +40,9 @@ describe('cpn-backend-services live wiring', () => {
         EXPO_PUBLIC_CPN_API_HOST: 'http://localhost:3002',
       });
 
-    const client = createCpnHttpClientOrNull(() => null, readEnv);
-    expect(client).not.toBeNull();
-    expect(client?.defaults.baseURL).toBe('http://localhost:3002/backend/dev/v1');
+    // El cliente lo construye la sesión (auth-services) con X-API-Key, Bearer y renovación ante 401.
+    const sessionClient = create({ baseURL: 'http://localhost:3002/backend/dev/v1' });
+    expect(createCpnHttpClientOrNull(() => sessionClient, readEnv)).toBe(sessionClient);
+    expect(createCpnHttpClientOrNull(() => null, readEnv)).toBeNull();
   });
 });

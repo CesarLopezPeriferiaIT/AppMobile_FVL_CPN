@@ -19,10 +19,14 @@ import {
   type PinnedRulesProviderPort,
 } from '../application/visit-orchestration-service';
 import { createSqliteVisitRepository } from './sqlite-visit-repository';
+import {
+  SEED_CONTENT_VERSION_ID,
+  SEED_PARAMETER_VERSION_ID,
+} from '../../rules-engine/domain/seed-version-ids';
 
 const SEED_RULES = seedRulesJson as unknown as ConjuntoReglas;
-const SEED_PARAM_VERSION_ID = 'param-seed-v1.0.0';
-const SEED_CONTENT_VERSION_ID = 'rules-seed-v1.0.0';
+// Mismos ids que publica el servidor para estas reglas (registrados en mat_parametro_version).
+const SEED_PARAM_VERSION_ID = SEED_PARAMETER_VERSION_ID;
 
 let cachedServicePromise: Promise<ReturnType<typeof createVisitOrchestrationService>> | null = null;
 

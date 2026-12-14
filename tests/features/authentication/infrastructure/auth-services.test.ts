@@ -44,6 +44,7 @@ type Setup = {
   readonly offline?: AuthServicesDeps['offline'];
   readonly syncTriggerSource?: AuthServicesDeps['syncTriggerSource'];
   readonly marker?: AuthServicesDeps['marker'];
+  readonly environment?: AuthServicesDeps['environment'];
 };
 
 const setup = (options: Setup = {}) => {
@@ -53,7 +54,7 @@ const setup = (options: Setup = {}) => {
   const clock = { now: 1_000_000 };
   const build = (overrides: Setup = {}): AuthServices =>
     createAuthServices({
-      environment: TEST_ENVIRONMENT,
+      environment: options.environment ?? TEST_ENVIRONMENT,
       offline,
       storage,
       now: () => clock.now,
@@ -347,7 +348,16 @@ describe('outbox connected to the session', () => {
       'X-API-Key': 'api-key-1',
     });
     expect(s.backend.calls('/notes')[0]?.headers['Idempotency-Key']).toEqual(expect.any(String));
+    expect(s.backend.calls('/notes')[0]?.baseUrl).toBe(TEST_ENVIRONMENT.cpnApiBaseUrl);
     expect(await s.offline.countPending()).toBe(0);
+  });
+
+  it('keeps the work on the device when the CPN host is not configured', async () => {
+    const s = await signedIn({ environment: { ...TEST_ENVIRONMENT, cpnApiBaseUrl: null } });
+    await s.offline.enqueue({ entity: 'note', operation: 'create', payload: {} });
+    expect((await s.services.syncOutbox())?.stoppedBy).toBe('offline');
+    expect(s.backend.calls('/notes')).toEqual([]);
+    expect(await s.offline.countPending()).toBe(1);
   });
 
   it('stops and asks for reauthentication when the session cannot be renewed, keeping the work', async () => {

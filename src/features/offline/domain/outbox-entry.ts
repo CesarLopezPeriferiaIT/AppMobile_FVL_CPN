@@ -25,6 +25,8 @@ export type OutboxEntry = {
   readonly lastError: string | null;
   readonly createdAt: number;
   readonly nextAttemptAt: number;
+  /** Orden topológico del contrato CPN (1 = paciente ... 5 = desenlace); ausente en colas antiguas. */
+  readonly syncOrder?: number;
 };
 
 export type OutboxStatus = {

@@ -12,6 +12,7 @@ export type { EntitySyncHandler, OutboxRequest } from './application/entity-sync
 export type { OutboxCycleResult } from './application/process-outbox';
 export type { OutboxTransport } from './application/outbox-transport';
 export type { OutboxEntry, OutboxOperation, OutboxStatus } from './domain/outbox-entry';
+export { createLiveCpnSyncTransport } from './infrastructure/cpn-sync-transport';
 export { createHttpOutboxTransport } from './infrastructure/http-outbox-transport';
 export {
   getOfflineServices,

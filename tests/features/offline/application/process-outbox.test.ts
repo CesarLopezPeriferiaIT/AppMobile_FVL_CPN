@@ -281,7 +281,9 @@ describe('processOutbox: conflicts', () => {
     });
     const [entry] = await s.add(1);
     expect(await s.run()).toMatchObject({ discarded: 1, stoppedBy: 'empty' });
-    expect(applyServerVersion).toHaveBeenCalledWith(entry, { n: 'server' });
+    expect(applyServerVersion).toHaveBeenCalledWith(expect.objectContaining({ ...entry }), {
+      n: 'server',
+    });
     expect(s.rows()).toEqual([]);
   });
 

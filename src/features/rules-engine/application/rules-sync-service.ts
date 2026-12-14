@@ -19,9 +19,7 @@ import type {
   Sha256Hasher,
   StoredRulesBundle,
 } from './rules-ports';
-
-const SEED_CONTENT_VERSION_ID = '00000000-0000-4000-8000-00000000c100';
-const SEED_PARAMETER_VERSION_ID = '00000000-0000-4000-8000-000000000002';
+import { SEED_CONTENT_VERSION_ID, SEED_PARAMETER_VERSION_ID } from '../domain/seed-version-ids';
 
 const RulesBundleSchema = z.object({
   meta: z.object({

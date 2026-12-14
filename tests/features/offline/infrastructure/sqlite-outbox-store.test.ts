@@ -42,7 +42,8 @@ describe('createSqliteOutboxStore', () => {
       await store.enqueue(entry(n));
     }
     const due = await store.peekDue(10, 2);
-    expect(due).toEqual([entry(1), entry(2)]);
+    // La migración 2 agrega sync_order con valor por defecto 3 (orden CPN).
+    expect(due).toEqual([entry(1, { syncOrder: 3 }), entry(2, { syncOrder: 3 })]);
   });
 
   it('stops at the first entry still waiting for its retry', async () => {
@@ -71,8 +72,8 @@ describe('createSqliteOutboxStore', () => {
     expect(await store.count()).toBe(3);
     expect(await store.peekDue(10, 10)).toEqual([]);
     expect(await store.peekDue(50, 10)).toEqual([
-      entry(2, { attempts: 2, nextAttemptAt: 50, lastError: 'HTTP 503' }),
-      entry(4),
+      entry(2, { attempts: 2, nextAttemptAt: 50, lastError: 'HTTP 503', syncOrder: 3 }),
+      entry(4, { syncOrder: 3 }),
     ]);
   });
 

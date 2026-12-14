@@ -23,6 +23,8 @@ type OutboxRow = {
   readonly last_error: string | null;
   readonly created_at: number;
   readonly next_attempt_at: number;
+  // Columna agregada en la migración 2; las bases de prueba con solo la v1 no la tienen.
+  readonly sync_order?: number | null;
 };
 
 const COLUMNS =
@@ -54,6 +56,7 @@ const toEntry = (row: OutboxRow): OutboxEntry => {
     lastError: row.last_error,
     createdAt: row.created_at,
     nextAttemptAt: row.next_attempt_at,
+    ...(typeof row.sync_order === 'number' ? { syncOrder: row.sync_order } : {}),
   };
 };
 
@@ -94,7 +97,7 @@ export const createSqliteOutboxStore = (getDatabase: () => Promise<SqlDatabase>)
     peekDue: (now, limit) =>
       withDatabase(async (database) => {
         const rows = await database.all<OutboxRow>(
-          `SELECT ${COLUMNS} FROM outbox WHERE status = 'pending' ORDER BY seq LIMIT ?`,
+          `SELECT * FROM outbox WHERE status = 'pending' ORDER BY seq LIMIT ?`,
           [limit],
         );
         return duePrefix(rows, now).map(toEntry);
